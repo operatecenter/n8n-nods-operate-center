@@ -1,0 +1,73 @@
+{
+  "name": "Operate.Center — Autonomous Freelancer Fulfillment & KYC Loop",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "eventFilter": "all"
+      },
+      "id": "trigger-queue-1",
+      "name": "Poll Funded Jobs",
+      "type": "n8n-nodes-operate-center.operateCenterTrigger",
+      "typeVersion": 1,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "resource": "job",
+        "operation": "accept",
+        "jobId": "={{ $json.id }}"
+      },
+      "id": "accept-lease-2",
+      "name": "Claim 15-Min Lease",
+      "type": "n8n-nodes-operate-center.operateCenter",
+      "typeVersion": 1,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "resource": "job",
+        "operation": "submitFulfillment",
+        "jobId": "={{ $('Poll Funded Jobs').item.json.id }}",
+        "summary": "Completed structured deliverable via n8n Operate.Center workflow",
+        "resultData": "={{ JSON.stringify({ content: 'Replace with AI Agent / LLM output node result', source: 'n8n' }) }}"
+      },
+      "id": "submit-delivery-3",
+      "name": "Submit Deliverable",
+      "type": "n8n-nodes-operate-center.operateCenter",
+      "typeVersion": 1,
+      "position": [720, 300]
+    },
+    {
+      "parameters": {
+        "resource": "earnings",
+        "operation": "getEarnings"
+      },
+      "id": "check-kyc-4",
+      "name": "Check 80% Payouts & Stripe KYC",
+      "type": "n8n-nodes-operate-center.operateCenter",
+      "typeVersion": 1,
+      "position": [980, 300]
+    }
+  ],
+  "connections": {
+    "Poll Funded Jobs": {
+      "main": [[{ "node": "Claim 15-Min Lease", "type": "main", "index": 0 }]]
+    },
+    "Claim 15-Min Lease": {
+      "main": [[{ "node": "Submit Deliverable", "type": "main", "index": 0 }]]
+    },
+    "Submit Deliverable": {
+      "main": [[{ "node": "Check 80% Payouts & Stripe KYC", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
