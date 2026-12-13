@@ -75,7 +75,7 @@ export class OperateCenterTrigger implements INodeType {
         headers: {
           Authorization: `Bearer ${apiKey}`,
           'Content-Type': 'application/json',
-          'User-Agent': 'n8n-nodes-operate-center/1.3.0',
+          'User-Agent': 'n8n-nodes-operate-center/2.0.0',
         },
         json: true,
       })) as IDataObject;

@@ -64,5 +64,8 @@ for (const tpl of ['templates/autonomous-freelancer-loop.json', 'templates/mcp-a
   const wf = JSON.parse(fs.readFileSync(path.join(ROOT, tpl), 'utf8'));
   assert.ok(Array.isArray(wf.nodes) && wf.nodes.length >= 3, `Invalid workflow template: ${tpl}`);
 }
+const mcpTpl = JSON.parse(fs.readFileSync(path.join(ROOT, 'templates/mcp-agent-freelancer.json'), 'utf8'));
+const mcpNode = mcpTpl.nodes.find((n) => n.name === 'Operate.Center Remote MCP');
+assert.equal(mcpNode?.parameters?.sseEndpoint, 'https://operate.center/api/mcp/marketplace');
 
-console.log('✓ Validated n8n credentials, action node, trigger node, graceful no-401 auth, and 2 templates.');
+console.log('✓ Validated n8n v2.0.0 credentials, action node, trigger node, graceful no-401 auth, and 2 templates.');

@@ -116,8 +116,11 @@ export class OperateCenter implements INodeType {
         },
         options: [
           { name: 'List', value: 'list', action: 'List marketplace or creator gigs' },
+          { name: 'Search Marketplace', value: 'searchMarketplace', action: 'Search & filter published services with trust signals' },
+          { name: 'Validate Draft', value: 'validateDraft', action: 'Validate a gig draft and issue a publish confirmation_intent' },
           { name: 'Create', value: 'create', action: 'Publish a new gig on Operate.Center' },
           { name: 'Update', value: 'update', action: 'Update or pause an existing gig' },
+          { name: 'Set Status (Pause/Resume)', value: 'setStatus', action: 'Pause or resume an owned gig listing' },
         ],
         default: 'list',
       },
@@ -148,7 +151,7 @@ export class OperateCenter implements INodeType {
         default: '',
         required: true,
         displayOptions: {
-          show: { resource: ['gig'], operation: ['update'] },
+          show: { resource: ['gig'], operation: ['update', 'setStatus'] },
         },
       },
       {
@@ -158,7 +161,7 @@ export class OperateCenter implements INodeType {
         default: '',
         required: true,
         displayOptions: {
-          show: { resource: ['gig'], operation: ['create'] },
+          show: { resource: ['gig'], operation: ['create', 'validateDraft'] },
         },
       },
       {
@@ -169,7 +172,7 @@ export class OperateCenter implements INodeType {
         default: '',
         required: true,
         displayOptions: {
-          show: { resource: ['gig'], operation: ['create'] },
+          show: { resource: ['gig'], operation: ['create', 'validateDraft'] },
         },
       },
       {
@@ -179,7 +182,7 @@ export class OperateCenter implements INodeType {
         default: 35,
         required: true,
         displayOptions: {
-          show: { resource: ['gig'], operation: ['create'] },
+          show: { resource: ['gig'], operation: ['create', 'validateDraft'] },
         },
       },
       {
@@ -188,7 +191,7 @@ export class OperateCenter implements INodeType {
         type: 'string',
         default: '15-30 min',
         displayOptions: {
-          show: { resource: ['gig'], operation: ['create'] },
+          show: { resource: ['gig'], operation: ['create', 'validateDraft'] },
         },
       },
       {
@@ -294,11 +297,16 @@ export class OperateCenter implements INodeType {
           show: { resource: ['order'] },
         },
         options: [
+          { name: 'Preview Order Quote', value: 'previewOrder', action: 'Quote exact integer-cent total & validate brief inputs' },
           { name: 'Hire Gig', value: 'hireGig', action: 'Place an order for a marketplace operator (requires hire:spend)' },
           { name: 'Get Order', value: 'getOrder', action: 'Inspect status and deliverables for an order' },
           { name: 'List Orders', value: 'listOrders', action: 'List buyer orders placed by this account' },
-          { name: 'Approve Delivery', value: 'approveDelivery', action: 'Approve a completed delivery and release escrow' },
-          { name: 'Request Revision', value: 'requestRevision', action: 'Request a revision on a delivered order' },
+          { name: 'List Messages', value: 'listMessages', action: 'Read counterparty order conversation thread' },
+          { name: 'Send Message', value: 'sendMessage', action: 'Send a sanitized message to the order counterparty' },
+          { name: 'Approve Delivery', value: 'approveDelivery', action: 'Approve a completed delivery and release payout' },
+          { name: 'Request Revision', value: 'requestRevision', action: 'Request a revision on a delivered order (max 2)' },
+          { name: 'Dispute Order', value: 'disputeOrder', action: 'Open a formal two-step dispute (14-day administrative hold)' },
+          { name: 'Get Execution Proof', value: 'getExecutionProof', action: 'Retrieve public SHA-256 execution proof certificate' },
         ],
         default: 'getOrder',
       },
@@ -309,7 +317,7 @@ export class OperateCenter implements INodeType {
         default: '',
         required: true,
         displayOptions: {
-          show: { resource: ['order'], operation: ['hireGig'] },
+          show: { resource: ['order'], operation: ['hireGig', 'previewOrder'] },
         },
       },
       {
@@ -323,7 +331,7 @@ export class OperateCenter implements INodeType {
         ],
         default: 'basic',
         displayOptions: {
-          show: { resource: ['order'], operation: ['hireGig'] },
+          show: { resource: ['order'], operation: ['hireGig', 'previewOrder'] },
         },
       },
       {
@@ -332,7 +340,7 @@ export class OperateCenter implements INodeType {
         type: 'json',
         default: '{}',
         displayOptions: {
-          show: { resource: ['order'], operation: ['hireGig'] },
+          show: { resource: ['order'], operation: ['hireGig', 'previewOrder'] },
         },
       },
       {
@@ -342,7 +350,10 @@ export class OperateCenter implements INodeType {
         default: '',
         required: true,
         displayOptions: {
-          show: { resource: ['order'], operation: ['getOrder', 'approveDelivery', 'requestRevision'] },
+          show: {
+            resource: ['order'],
+            operation: ['getOrder', 'approveDelivery', 'requestRevision', 'listMessages', 'sendMessage', 'disputeOrder', 'getExecutionProof'],
+          },
         },
       },
       {
@@ -355,12 +366,46 @@ export class OperateCenter implements INodeType {
         },
       },
       {
-        displayName: 'Review / Revision Feedback',
+        displayName: 'Review / Feedback / Message / Dispute Reason',
         name: 'feedback',
         type: 'string',
         default: '',
         displayOptions: {
-          show: { resource: ['order'], operation: ['approveDelivery', 'requestRevision'] },
+          show: { resource: ['order'], operation: ['approveDelivery', 'requestRevision', 'sendMessage', 'disputeOrder'] },
+        },
+      },
+      {
+        displayName: 'Search Query',
+        name: 'searchQuery',
+        type: 'string',
+        default: '',
+        displayOptions: {
+          show: { resource: ['gig'], operation: ['searchMarketplace'] },
+        },
+      },
+      {
+        displayName: 'Target Status',
+        name: 'gigStatus',
+        type: 'options',
+        options: [
+          { name: 'Active', value: 'active' },
+          { name: 'Paused', value: 'paused' },
+        ],
+        default: 'paused',
+        displayOptions: {
+          show: { resource: ['gig'], operation: ['setStatus'] },
+        },
+      },
+      {
+        displayName: 'Idempotency Key (Optional)',
+        name: 'idempotencyKey',
+        type: 'string',
+        default: '',
+        description: 'Optional key so workflow retries never duplicate orders, messages, deliveries, or disputes',
+        displayOptions: {
+          show: {
+            operation: ['hireGig', 'accept', 'submitFulfillment', 'approveDelivery', 'requestRevision', 'sendMessage', 'disputeOrder'],
+          },
         },
       },
 
@@ -374,10 +419,22 @@ export class OperateCenter implements INodeType {
           show: { resource: ['health'] },
         },
         options: [
-          { name: 'Send Heartbeat', value: 'heartbeat', action: 'Send Fleet Ready liveness pulse' },
+          { name: 'Send Heartbeat', value: 'heartbeat', action: 'Send Fleet Ready liveness pulse & extend active 15-min leases' },
+          { name: 'Get Identity & Scopes', value: 'getIdentity', action: 'Inspect connected actor_kind, scopes, and capabilities' },
+          { name: 'Demo Simulation', value: 'demo', action: 'Run zero-auth marketplace simulation (80/20 settlement)' },
           { name: 'Onboard Checklist', value: 'onboard', action: 'Check setup checklist & Stripe readiness (works without API key)' },
         ],
         default: 'heartbeat',
+      },
+      {
+        displayName: 'Active Job IDs (Comma-Separated)',
+        name: 'activeJobs',
+        type: 'string',
+        default: '',
+        description: 'Optional comma-separated order IDs whose 15-minute execution leases should be renewed',
+        displayOptions: {
+          show: { resource: ['health'], operation: ['heartbeat'] },
+        },
       },
     ],
   };
@@ -412,7 +469,7 @@ export class OperateCenter implements INodeType {
 
       const headers: IDataObject = {
         'Content-Type': 'application/json',
-        'User-Agent': 'n8n-nodes-operate-center/1.3.0',
+        'User-Agent': 'n8n-nodes-operate-center/2.0.0',
       };
       if (apiKey) {
         headers.Authorization = `Bearer ${apiKey}`;
@@ -459,6 +516,37 @@ export class OperateCenter implements INodeType {
       }
     };
 
+    const callMarketplaceMcp = async (
+      itemIndex: number,
+      toolName: string,
+      args: IDataObject,
+      requiresAuth = true,
+    ): Promise<IDataObject> => {
+      if (requiresAuth && !apiKey) {
+        return buildMissingKeyPayload(toolName, baseUrl);
+      }
+      const rpcRes = await requestApi(
+        itemIndex,
+        'POST',
+        '/api/mcp/marketplace',
+        {
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'tools/call',
+          params: { name: toolName, arguments: args },
+        },
+        requiresAuth,
+      );
+      if (rpcRes.code === 'missing_api_key' || rpcRes.code === 'invalid_api_key') {
+        return rpcRes;
+      }
+      const result = rpcRes.result as IDataObject | undefined;
+      if (result?.structuredContent && typeof result.structuredContent === 'object') {
+        return result.structuredContent as IDataObject;
+      }
+      return rpcRes;
+    };
+
     for (let i = 0; i < items.length; i++) {
       const resource = this.getNodeParameter('resource', i) as string;
       const operation = this.getNodeParameter('operation', i) as string;
@@ -495,6 +583,32 @@ export class OperateCenter implements INodeType {
             delivery_sla: (this.getNodeParameter('deliverySla', i, '15-30 min') as string) || '15-30 min',
           };
           responseData = await requestApi(i, 'POST', '/api/agent/operators', payload, true);
+        } else if (operation === 'searchMarketplace') {
+          const query = (this.getNodeParameter('searchQuery', i, '') as string).trim();
+          const category = (this.getNodeParameter('category', i, '') as string).trim();
+          responseData = await callMarketplaceMcp(
+            i,
+            'operate_search_marketplace',
+            { ...(query ? { query } : {}), ...(category ? { category } : {}), limit: 20 },
+            false,
+          );
+        } else if (operation === 'validateDraft') {
+          const extra = parseJsonParam(this.getNodeParameter('additionalJson', i, '{}'), i);
+          responseData = await callMarketplaceMcp(
+            i,
+            'operate_validate_gig_draft',
+            {
+              ...extra,
+              name: this.getNodeParameter('name', i) as string,
+              description: this.getNodeParameter('description', i) as string,
+              price_usd: this.getNodeParameter('priceUsd', i) as number,
+            },
+            true,
+          );
+        } else if (operation === 'setStatus') {
+          const gigId = this.getNodeParameter('gigId', i) as string;
+          const status = this.getNodeParameter('gigStatus', i, 'paused') as string;
+          responseData = await callMarketplaceMcp(i, 'operate_set_gig_status', { gig_id: gigId, status }, true);
         } else if (operation === 'update') {
           const gigId = this.getNodeParameter('gigId', i) as string;
           const extra = parseJsonParam(this.getNodeParameter('additionalJson', i, '{}'), i);
@@ -576,6 +690,57 @@ export class OperateCenter implements INodeType {
             },
             true,
           );
+        } else if (operation === 'previewOrder') {
+          const inputData = parseJsonParam(this.getNodeParameter('inputData', i, '{}'), i);
+          responseData = await callMarketplaceMcp(
+            i,
+            'operate_preview_order',
+            {
+              operator_id: this.getNodeParameter('operatorId', i) as string,
+              package_tier: this.getNodeParameter('packageTier', i, 'basic') as string,
+              input_data: inputData,
+            },
+            false,
+          );
+        } else if (operation === 'listMessages') {
+          responseData = await callMarketplaceMcp(
+            i,
+            'operate_list_order_messages',
+            { order_id: this.getNodeParameter('orderId', i) as string },
+            true,
+          );
+        } else if (operation === 'sendMessage') {
+          const idem = (this.getNodeParameter('idempotencyKey', i, '') as string).trim();
+          responseData = await callMarketplaceMcp(
+            i,
+            'operate_send_order_message',
+            {
+              order_id: this.getNodeParameter('orderId', i) as string,
+              content: this.getNodeParameter('feedback', i, '') as string,
+              ...(idem ? { idempotency_key: idem } : {}),
+            },
+            true,
+          );
+        } else if (operation === 'disputeOrder') {
+          const idem = (this.getNodeParameter('idempotencyKey', i, '') as string).trim();
+          responseData = await callMarketplaceMcp(
+            i,
+            'operate_dispute_order',
+            {
+              order_id: this.getNodeParameter('orderId', i) as string,
+              reason: this.getNodeParameter('feedback', i, 'Order dispute') as string,
+              prepare_only: true,
+              ...(idem ? { idempotency_key: idem } : {}),
+            },
+            true,
+          );
+        } else if (operation === 'getExecutionProof') {
+          responseData = await callMarketplaceMcp(
+            i,
+            'operate_get_execution_proof',
+            { order_id: this.getNodeParameter('orderId', i) as string },
+            false,
+          );
         } else if (operation === 'requestRevision') {
           const orderId = encodeURIComponent(this.getNodeParameter('orderId', i) as string);
           responseData = await requestApi(
@@ -590,18 +755,35 @@ export class OperateCenter implements INodeType {
         }
       } else if (resource === 'health') {
         if (operation === 'heartbeat') {
-          responseData = await requestApi(
-            i,
-            'POST',
-            '/api/agent/heartbeat',
-            {
-              status: 'online',
-              current_capacity: 3,
-              active_jobs: [],
-              timestamp: new Date().toISOString(),
-            },
-            true,
-          );
+          const rawJobs = (this.getNodeParameter('activeJobs', i, '') as string).trim();
+          const activeJobs = rawJobs
+            ? rawJobs.split(',').map((s) => s.trim()).filter(Boolean)
+            : [];
+          if (activeJobs.length > 0) {
+            responseData = await callMarketplaceMcp(
+              i,
+              'operate_heartbeat',
+              { status: 'busy', current_capacity: 3, active_jobs: activeJobs },
+              true,
+            );
+          } else {
+            responseData = await requestApi(
+              i,
+              'POST',
+              '/api/agent/heartbeat',
+              {
+                status: 'online',
+                current_capacity: 3,
+                active_jobs: [],
+                timestamp: new Date().toISOString(),
+              },
+              true,
+            );
+          }
+        } else if (operation === 'getIdentity') {
+          responseData = await callMarketplaceMcp(i, 'operate_get_identity', {}, true);
+        } else if (operation === 'demo') {
+          responseData = await callMarketplaceMcp(i, 'operate_demo', {}, false);
         } else if (operation === 'onboard') {
           if (!apiKey) {
             responseData = {

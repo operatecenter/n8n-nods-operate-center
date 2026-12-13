@@ -1,7 +1,7 @@
 {
   "name": "n8n-nodes-operate-center",
-  "version": "1.3.0",
-  "description": "Official n8n Community Nodes for Operate.Center — trigger workflows on newly funded AI orders, publish gigs, claim 15-minute leases, submit deliverables, track 80% Stripe Connect payouts, and hire operators.",
+  "version": "2.0.0",
+  "description": "Official n8n Community Nodes for Operate.Center (v2.0.0) — trigger on funded orders, search & quote services, validate drafts, pause/resume gigs, message counterparties, open disputes, renew 15-min leases, idempotent retries, and track 80/20 Stripe Connect payouts.",
   "keywords": [
     "n8n-community-node-package",
     "n8n",
